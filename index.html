@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Narrador de la Noche · Hombres Lobo</title>
+<meta name="claude:search" content="Narrador en español para el juego de mesa Una Noche Ultimate Werewolf. Eliges los roles (base, Daybreak, Vampiros, Aliens y roles personalizados), la app narra la noche con voz y música ambiental para tapar el ruido de las cartas, y genera las acciones aleatorias de la expansión Aliens. Incluye configuraciones sugeridas por número de jugadores y dificultad, y un menú de ajustes aparte.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#15133a;--deep:#0c0b24;--ink:#1d1a4a;--ink2:#272361;--line:#38337c;
+  --moon:#efe9d6;--mist:#a7a3d1;--lamp:#f2ecd8;--lamp2:#cfc5a3;--sun:#f3b54a;
+  --v:#8db8ec;--l:#e8705a;--p:#d07ab4;--a:#8fe3a1;--o:#d6bb6c;
+  --team:var(--lamp);
+  --r-s:8px;--r-m:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;color:var(--moon);font:400 16px/1.5 "Alegreya Sans",system-ui,sans-serif;min-height:100%}
+body{background:linear-gradient(180deg,var(--night) 0,var(--deep) 75%) fixed;min-height:100vh}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;font-weight:700;margin:0;letter-spacing:.005em}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+.sky{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.7;background-image:
+ radial-gradient(1.2px 1.2px at 12% 18%,#fff9,transparent),radial-gradient(1px 1px at 68% 9%,#fff8,transparent),
+ radial-gradient(1.4px 1.4px at 84% 31%,#fff7,transparent),radial-gradient(1px 1px at 33% 44%,#fff5,transparent),
+ radial-gradient(1px 1px at 91% 72%,#fff6,transparent),radial-gradient(1.3px 1.3px at 7% 81%,#fff6,transparent),
+ radial-gradient(1px 1px at 52% 93%,#fff5,transparent)}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 132px}
+
+/* barra superior */
+.top{display:flex;align-items:center;gap:10px;padding:4px 0 10px}
+.top h1{font-size:22px;flex:1;line-height:1.15}
+.top h1 small{display:block;font:500 13.5px/1.3 "Alegreya Sans",sans-serif;color:var(--mist);letter-spacing:0}
+.ibtn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:rgba(39,35,97,.55);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:500;font-size:15px}
+.ibtn:hover{border-color:var(--lamp)}
+.ibtn svg{width:18px;height:18px}
+@media(max-width:460px){.ibtn span{display:none}.ibtn{padding:9px}}
+
+/* luna y jugadores */
+.hero{display:grid;grid-template-columns:auto 1fr;gap:18px 22px;align-items:center;padding:14px 0 20px}
+.moonwrap{position:relative;width:132px;height:132px}
+#moon{width:100%;height:100%;display:block;overflow:visible}
+#moonLit{fill:var(--moon);transition:fill .5s}
+.moonwrap.full #moon{filter:drop-shadow(0 0 22px rgba(239,233,214,.45))}
+.moonwrap.over #moonLit{fill:#f0a08c}
+.cards{font-family:Alegreya,serif;font-size:30px;line-height:1;font-weight:700}
+.cards em{font-style:normal;color:var(--mist);font-weight:500;font-size:20px}
+.cardsNote{color:var(--mist);font-size:14.5px;margin:4px 0 14px}
+.cardsNote.bad{color:#ffb38a}
+.players{display:flex;align-items:center;gap:12px}
+.players>span{font-size:15px;color:var(--mist)}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--ink)}
+.step button{width:38px;height:38px;border:0;background:none;cursor:pointer;font-size:20px;line-height:1;border-radius:999px}
+.step button:hover{background:var(--ink2)}
+.step b{min-width:26px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+.step.sm button{width:40px;height:40px;font-size:18px}
+.step.sm b{min-width:20px;font-size:16px}
+@media(max-width:420px){.hero{grid-template-columns:96px 1fr;gap:14px}.moonwrap{width:96px;height:96px}.cards{font-size:24px}}
+
+/* mezclas sugeridas */
+.sec{margin-top:22px}
+.sec>h2{font-size:19px;margin-bottom:10px}
+.sec>h2 small{font:400 14px "Alegreya Sans",sans-serif;color:var(--mist);margin-left:6px}
+.mixes{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;scroll-snap-type:x proximity}
+.mix{flex:0 0 auto;min-width:132px;max-width:168px;text-align:left;border:1px solid var(--line);background:var(--ink);border-radius:var(--r-m);padding:10px 12px;cursor:pointer;scroll-snap-align:start}
+.mix b{display:block;font-family:Alegreya,serif;font-size:16.5px}
+.mix small{display:block;color:var(--mist);font-size:13px;line-height:1.3;margin-top:2px}
+.mix:hover{border-color:var(--mist)}
+.mix.on{border-color:var(--lamp);background:linear-gradient(180deg,rgba(242,236,216,.14),rgba(242,236,216,.03))}
+
+/* pestañas por expansión */
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:0;background:none;cursor:pointer;padding:10px 12px 9px;color:var(--mist);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab:hover{color:var(--moon)}
+.tab[aria-selected=true]{color:var(--moon);border-bottom-color:var(--lamp)}
+.tab i{font-style:normal;display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--ink2);font-size:12.5px;text-align:center;color:var(--moon)}
+.tab i.z{background:none;color:var(--mist);opacity:.6}
+.tabnote{color:var(--mist);font-size:14px;margin:12px 2px 2px;line-height:1.45;max-width:64ch}
+
+/* lista de roles */
+.roles{list-style:none;margin:6px 0 0;padding:0}
+.role{display:grid;grid-template-columns:38px 1fr auto;gap:4px 12px;align-items:center;padding:11px 4px 11px 12px;border-bottom:1px solid rgba(56,51,124,.6);position:relative}
+.role:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--tc);opacity:.35}
+.role.sel:before{opacity:1}
+.role.sel{background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 9%,transparent),transparent 70%)}
+.role .em{font-size:26px;text-align:center;line-height:1}
+.role .nm{font-family:Alegreya,serif;font-weight:700;font-size:17px;line-height:1.2}
+.role .meta{font-size:13px;color:var(--tc);margin-left:6px;font-family:"Alegreya Sans",sans-serif;font-weight:500}
+.role .ds{font-size:14px;color:var(--mist);line-height:1.35;margin-top:2px}
+.role .wk{font-size:12.5px;color:var(--mist);opacity:.8}
+.role .acts{display:flex;align-items:center;gap:6px}
+.del{border:0;background:none;color:var(--mist);cursor:pointer;padding:6px;border-radius:8px;font-size:13px}
+.del:hover{color:#ff9d8a}
+.t-v{--tc:var(--v)}.t-l{--tc:var(--l)}.t-p{--tc:var(--p)}.t-a{--tc:var(--a)}.t-o{--tc:var(--o)}
+
+/* rol personalizado */
+.cust{display:grid;gap:10px;margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:var(--r-m)}
+.cust h3{font-size:17px}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--mist)}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+select,input[type=text],input[type=number],textarea{background:var(--deep);border:1px solid var(--line);border-radius:var(--r-s);padding:9px 10px;color:var(--moon);width:100%}
+textarea{min-height:64px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--lamp)}
+
+/* orden de la noche */
+.order{list-style:none;padding:0;margin:0;counter-reset:o;columns:2 220px;column-gap:24px}
+.order li{counter-increment:o;break-inside:avoid;display:flex;gap:10px;align-items:baseline;padding:5px 0;font-size:15px}
+.order li:before{content:counter(o);font-family:Alegreya,serif;color:var(--mist);min-width:18px;text-align:right;font-variant-numeric:tabular-nums}
+.order li span{color:var(--mist);font-size:13px}
+.order li.empty:before{content:none}
+.empty{color:var(--mist);font-size:14.5px}
+
+/* botones */
+.btn{border:1px solid var(--line);background:var(--ink2);border-radius:var(--r-s);padding:10px 16px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--mist)}
+.btn.lamp{background:linear-gradient(180deg,var(--lamp),var(--lamp2));border:0;color:#1b1840;font-weight:700}
+.btn.lamp:disabled{opacity:.38;cursor:not-allowed}
+.btn.big{font-size:18px;padding:15px 24px;border-radius:999px}
+.btn.ghost{background:none}
+
+/* barra fija inferior */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:16px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--deep) 62%,transparent)}
+.dock .in{max-width:760px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.dock .sum{flex:1;font-size:14.5px;color:var(--mist);line-height:1.3}
+.dock .sum b{color:var(--moon);font-weight:500}
+.warn{color:#ffb38a}
+
+/* hojas: ajustes y ayuda */
+dialog.sheet{border:1px solid var(--line);background:var(--night);color:var(--moon);padding:0;width:min(560px,100%);max-height:88vh;border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+dialog.sheet::backdrop{background:rgba(6,5,20,.62);backdrop-filter:blur(2px)}
+@media(max-width:600px){dialog.sheet{margin:auto 0 0;max-width:100%;width:100%;border-radius:20px 20px 0 0;border-bottom:0}}
+dialog.sheet[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+.sh-head{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--night);z-index:1}
+.sh-head h2{flex:1;font-size:21px}
+.sh-body{padding:6px 18px 22px;overflow:auto}
+.sh-body h3{font-size:17px;margin:18px 0 10px;color:var(--lamp)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.hint{font-size:14px;color:var(--mist);line-height:1.45;margin:8px 0 0}
+.prose p{margin:0 0 10px;line-height:1.55;max-width:62ch}
+.prose ul{margin:0 0 10px;padding-left:18px}
+.prose li{margin-bottom:4px}
+.xbtn{border:0;background:var(--ink2);width:36px;height:36px;border-radius:999px;cursor:pointer;font-size:18px}
+
+/* pantallas de noche, día y listo */
+#night,#day,#ready{display:none;position:fixed;inset:0;z-index:10;overflow:auto;text-align:center;padding:28px 18px;
+ background:radial-gradient(70vmax 60vmax at 50% 8%,color-mix(in srgb,var(--team) 16%,transparent) 0,transparent 62%),var(--deep);transition:background .8s}
+body.mode-night #night,body.mode-day #day,body.mode-ready #ready{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+body.mode-night .wrap,body.mode-day .wrap,body.mode-ready .wrap,body.mode-night .dock,body.mode-day .dock,body.mode-ready .dock{display:none}
+.bigem{font-size:clamp(76px,22vw,136px);line-height:1;filter:drop-shadow(0 0 28px color-mix(in srgb,var(--team) 55%,transparent))}
+.bigem.pulse{animation:pl 2.6s ease-in-out infinite}
+@keyframes pl{50%{transform:scale(1.06)}}
+#rname{font-family:Alegreya,serif;font-weight:700;font-size:clamp(26px,6vw,40px);color:var(--team);min-height:1.2em}
+#subs{font-size:clamp(18px,3.8vw,25px);max-width:640px;line-height:1.45;min-height:3em}
+.bar{width:min(520px,88vw);height:5px;border-radius:9px;background:var(--ink2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--lamp);transition:width .4s}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.mini{font-size:13.5px;color:var(--mist);display:flex;align-items:center;gap:8px}
+.mini input{width:140px}
+#oracle{max-width:520px;width:100%;border:1px solid var(--line);border-radius:18px;padding:18px;background:rgba(29,26,74,.7)}
+#oracle[hidden]{display:none}
+#oq{font-family:Alegreya,serif;font-size:clamp(20px,4.6vw,26px);line-height:1.3;margin-bottom:14px}
+#oans{display:flex;gap:12px;justify-content:center}
+#oans .btn{min-width:120px;font-size:19px;padding:14px 18px}
+#ores{font-size:19px;line-height:1.45;color:var(--lamp)}
+.timer{font-family:Alegreya,serif;font-size:clamp(70px,22vw,150px);color:var(--lamp);line-height:1;font-variant-numeric:tabular-nums}
+#day{--team:var(--sun)}
+#day .timer{color:var(--sun)}
+#day h2,#ready h2{font-size:32px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+
+<div class="wrap" id="setup">
+  <header class="top">
+    <h1>Narrador de la Noche<small>Una Noche de Hombres Lobo: base, Daybreak, Vampiros y Aliens</small></h1>
+    <button class="ibtn" id="openHelp" aria-label="Cómo jugar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg><span>Cómo jugar</span></button>
+    <button class="ibtn" id="openSet" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Ajustes</span></button>
+  </header>
+
+  <section class="hero" aria-label="Mesa">
+    <div class="moonwrap" id="moonWrap">
+      <svg id="moon" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" fill="#2a2660" stroke="#3c377f" stroke-width="1"/>
+        <path id="moonLit" d=""/>
+        <circle cx="36" cy="38" r="6" fill="rgba(40,34,90,.13)"/><circle cx="61" cy="63" r="8" fill="rgba(40,34,90,.11)"/><circle cx="64" cy="33" r="3.5" fill="rgba(40,34,90,.12)"/>
+      </svg>
+    </div>
+    <div>
+      <div class="cards" id="cardsBig">0 <em>de 8 cartas</em></div>
+      <p class="cardsNote" id="cardsNote"></p>
+      <div class="players"><span>Jugadores</span><span class="step"><button id="pm" aria-label="Un jugador menos">−</button><b id="pn">5</b><button id="pp" aria-label="Un jugador más">+</button></span></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Mezclas sugeridas <small>se ajustan al número de jugadores</small></h2>
+    <div class="mixes" id="levels">
+      <button class="mix" data-l="easy"><b>🌱 Fácil</b><small>Roles base sencillos, para quien juega por primera vez</small></button>
+      <button class="mix" data-l="med"><b>🌗 Clásico</b><small>Base completo: Secuaz, Borracho, Masones, Curtidor</small></button>
+      <button class="mix" data-l="hard"><b>🔥 Difícil</b><small>Daybreak: Lobo Alfa, Bruja, Doppelgänger, Idiota</small></button>
+      <button class="mix" data-l="vamp"><b>🧛 Vampiros</b><small>Vampiros y marcas junto a lobos y aldeanos</small></button>
+      <button class="mix" data-l="alien"><b>👽 Aliens</b><small>Aliens, Oráculo, Vaca y acciones al azar</small></button>
+      <button class="mix" data-l="chaos"><b>🎲 Caos</b><small>Una mezcla al azar de todas las expansiones</small></button>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Roles en juego</h2>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <p class="tabnote" id="tabNote"></p>
+    <ul class="roles" id="roleList"></ul>
+    <div class="cust" id="custForm" hidden>
+      <h3>Crear un rol</h3>
+      <p class="hint" style="margin:0">Para otras expansiones o variantes caseras: escribe lo que dirá el narrador y elige en qué momento de la noche despierta.</p>
+      <div class="row"><label class="fld grow">Nombre<input type="text" id="cNm" placeholder="Sapo" maxlength="30"></label><label class="fld" style="width:84px">Emoji<input type="text" id="cEm" placeholder="🐸" maxlength="4"></label></div>
+      <label class="fld">Despierta justo después de<select id="cAf"></select></label>
+      <label class="fld">Texto de narración<textarea id="cTx" placeholder="Sapo, despierta y realiza tu acción."></textarea></label>
+      <div class="row"><label class="fld" style="width:150px">Segundos de silencio<input type="number" id="cSc" value="7" min="2" max="40"></label><span class="grow"></span><button id="cAdd" class="btn lamp">Añadir rol</button></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Orden de la noche <small>los roles del centro también se llaman</small></h2>
+    <ol class="order" id="order"></ol>
+  </section>
+</div>
+
+<div class="dock"><div class="in">
+  <div class="sum" id="sumLine"></div>
+  <button class="btn lamp big" id="go">Comenzar la noche</button>
+</div></div>
+
+<!-- Ajustes -->
+<dialog class="sheet" id="setDlg" aria-labelledby="setTitle">
+  <div class="sh-head"><h2 id="setTitle">Ajustes</h2><button class="xbtn" data-close aria-label="Cerrar">✕</button></div>
+  <div class="sh-body">
+    <h3>Voz del narrador</h3>
+    <div class="grid2">
+      <label class="fld">Voz<select id="voice"></select></label>
+      <label class="fld">Volumen de la voz<input type="range" id="vvol" min="0" max="1" step="0.01"></label>
+      <label class="fld">Velocidad<input type="range" id="rate" min="0.7" max="1.3" step="0.05"></label>
+      <label class="fld">Nombre de los roles<select id="en"><option value="1">En español e inglés (Vidente, Seer)</option><option value="0">Solo en español</option></select></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="tVoice">Probar la voz</button></div>
+    <p class="hint" id="voiceNote"></p>
+
+    <h3>Música ambiental</h3>
+    <div class="grid2">
+      <label class="fld">Ambiente<select id="mood">
+        <option value="forest">🌲 Bosque nocturno: viento, grillos y búho</option>
+        <option value="crypt">🕯️ Cripta: drone oscuro y campanas</option>
+        <option value="storm">⛈️ Tormenta: lluvia y truenos</option>
+      </select></label>
+      <label class="fld">Volumen de la música<input type="range" id="mvol" min="0" max="1" step="0.01"></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="tMusic">Probar la música</button></div>
+
+    <h3>Ritmo de la partida</h3>
+    <div class="grid2">
+      <label class="fld">Tiempo para cada rol<select id="pace"><option value="0.7">Rápido</option><option value="1">Normal</option><option value="1.4">Lento, para principiantes</option></select></label>
+      <label class="fld">Debate de día<select id="disc"><option value="1">1 minuto</option><option value="2">2 minutos</option><option value="3">3 minutos</option><option value="4">4 minutos</option><option value="5">5 minutos</option><option value="6">6 minutos</option><option value="8">8 minutos</option><option value="10">10 minutos</option></select></label>
+      <label class="fld">Variar las esperas un 15 %<select id="jit"><option value="1">Sí, oculta qué roles están en el centro</option><option value="0">No</option></select></label>
+    </div>
+  </div>
+</dialog>
+
+<!-- Ayuda -->
+<dialog class="sheet" id="helpDlg" aria-labelledby="helpTitle">
+  <div class="sh-head"><h2 id="helpTitle">Cómo jugar</h2><button class="xbtn" data-close aria-label="Cerrar">✕</button></div>
+  <div class="sh-body prose">
+    <h3>Antes de la noche</h3>
+    <p>Reparte una carta por jugador y deja tres boca abajo en el centro. La luna se llena cuando tienes justo las cartas que hacen falta.</p>
+    <p>Deja el teléfono en medio de la mesa con el volumen alto y toca <b>Comenzar la noche</b>. Todos cierran los ojos.</p>
+    <h3>Durante la noche</h3>
+    <p>El narrador llama a cada rol en orden, también a los que quedaron en el centro, para no delatar nada. La música sigue sonando en las esperas y tapa el ruido de las cartas. Los roles sin acción nocturna (Aldeano, Cazador, Curtidor, Maldito, Alien sintético) nunca se nombran solos.</p>
+    <h3>Expansión Aliens</h3>
+    <p>En el juego original una app decide qué hacen los Aliens, el Psíquico, el Granuja, el Expositor, el Blob y el Enterrador. Aquí el narrador sortea esas acciones al comenzar cada noche y las dice en voz alta, usando los números de jugador.</p>
+    <ul>
+      <li>Antes de empezar, cada jugador toma un número del 1 al total de jugadores, en orden alrededor de la mesa.</li>
+      <li>El Oráculo despierta primero y responde una pregunta tocando la pantalla. Si no responde, el narrador elige por él.</li>
+      <li>Las acciones al azar imitan el estilo de la app oficial, pero no son sus textos exactos. Las ondas en el espacio-tiempo de la app no están incluidas.</li>
+    </ul>
+    <p class="hint">Los textos de cada rol son un resumen. Ante cualquier duda, manda el reglamento.</p>
+  </div>
+</dialog>
+
+<!-- Listo -->
+<div id="ready">
+  <div class="bigem">🌙</div>
+  <h2>Todo listo</h2>
+  <p style="max-width:480px;color:var(--mist);margin:0">Deja el teléfono en el centro con el volumen alto. Al tocar Empezar suena la música y, unos segundos después, el narrador. Todos con los ojos cerrados.</p>
+  <p id="numNote" style="max-width:480px;color:var(--a);margin:0" hidden>Hay Aliens en juego: confirma que cada jugador tiene su número, del 1 al <span id="numMax"></span>.</p>
+  <button class="btn lamp big" id="start">Empezar</button>
+  <button class="btn ghost" id="back">Volver a los roles</button>
+</div>
+
+<!-- Noche -->
+<div id="night">
+  <div class="bigem pulse" id="rem">🌙</div>
+  <div id="rname">La noche cae</div>
+  <div id="subs"></div>
+  <div id="oracle" hidden>
+    <div id="oq"></div>
+    <div id="oans"><button class="btn" id="oa0">Sí</button><button class="btn" id="oa1">No</button></div>
+    <div id="ores"></div>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="ctl">
+    <button class="btn" id="bRep">⏮ Repetir rol</button>
+    <button class="btn" id="bPause">⏸ Pausa</button>
+    <button class="btn" id="bSkip">⏭ Siguiente</button>
+    <button class="btn ghost" id="bStop">Cancelar</button>
+  </div>
+  <label class="mini">Música <input type="range" id="mvol2" min="0" max="1" step="0.01"></label>
+</div>
+
+<!-- Día -->
+<div id="day">
+  <div class="bigem">☀️</div>
+  <h2>¡Amanece!</h2>
+  <div id="dsub" style="max-width:500px;color:var(--moon)">Abran los ojos. Debatan: ¿quién es el lobo?</div>
+  <div class="timer" id="timer">5:00</div>
+  <div class="ctl">
+    <button class="btn" id="tPlus">+1 minuto</button>
+    <button class="btn" id="tPause">⏸ Pausar</button>
+    <button class="btn lamp" id="tVote">¡Votar ya!</button>
+  </div>
+  <button class="btn ghost" id="again">Nueva partida</button>
+</div>
+
+<script>
+'use strict';
+/* ======================= DATOS ======================= */
+const EXP={base:'Base',day:'Daybreak',vamp:'Vampiros',alien:'Aliens',custom:'Propios'};
+const EXPNOTE={
+ base:'El juego base y el pack de bonus.',
+ day:'Daybreak (Amanecer): roles con acciones más complejas.',
+ vamp:'Vampiros: marcas que cambian quién gana.',
+ alien:'Aliens: el narrador sortea cada noche lo que hacen varios roles. Los jugadores necesitan su número del 1 al total, en orden alrededor de la mesa.',
+ custom:'Roles que creas tú, con su propio texto de narración.'
+};
+// o = orden nocturno (null = no despierta solo). s = segundos de acción. ec = el Doppelgänger vuelve a despertar tras este rol.
+// sp = acción especial (se sortea al empezar la noche). wk = despierta junto a otro rol. sn = nombre que dice el narrador.
+const R=[
+ {id:'oracle',n:'Oráculo',e:'🧿',t:'v',x:'alien',max:1,o:0,s:13,sp:'oracle',d:'Responde una pregunta en la pantalla. Su respuesta puede cambiar su equipo o su carta.'},
+ {id:'doppel',n:'Doppelgänger',e:'🪞',t:'v',x:'base',max:1,o:1,s:9,w:'Doppelgänger, despierta. Mira la carta de otro jugador y conviértete en ese rol. Si ese rol actúa de inmediato, hazlo ahora.',d:'Copia el rol de otro jugador.'},
+ {id:'sentinel',n:'Centinela',e:'🛡️',t:'v',x:'day',max:1,o:5,s:7,w:'Centinela, despierta. Puedes colocar el marcador de escudo sobre la carta de cualquier otro jugador.',d:'Protege una carta con un escudo.'},
+ {id:'alien',n:'Alien',sn:'Aliens',e:'👽',t:'a',x:'alien',max:2,o:12,s:11,sp:'alien',tr:['alien','synthetic','groob','zerb','bodysnatch'],d:'Despierta con los demás Aliens y hace lo que diga el narrador. La aldea gana si muere un Alien.'},
+ {id:'synthetic',n:'Alien sintético',e:'🤖',t:'o',x:'alien',max:1,o:null,wk:'Despierta con los Aliens',d:'Parece un Alien, pero solo gana si lo eliminan.'},
+ {id:'cow',n:'Vaca',e:'🐄',t:'v',x:'alien',max:1,o:null,wk:'Despierta con los Aliens o, sin ellos, con los lobos',d:'Saca el puño. Si un Alien está a su lado, se lo tocan.'},
+ {id:'groob',n:'Groob',e:'👾',t:'a',x:'alien',max:1,o:14,s:6,sn:'Groob y Zerb',tr:['groob','zerb'],w:'Groob y Zerb, despierten y mírense.',c:'Groob y Zerb, cierren los ojos.',d:'Alien. Si Zerb está en juego, solo gana si Zerb muere y Groob vive.'},
+ {id:'zerb',n:'Zerb',e:'🛸',t:'a',x:'alien',max:1,o:null,wk:'Despierta con los Aliens y luego con Groob',d:'Alien. Si Groob está en juego, solo gana si Groob muere y Zerb vive.'},
+ {id:'bodysnatch',n:'Ladrón de cuerpos',e:'🧬',t:'a',x:'alien',max:1,o:15,s:8,sp:'snatch',d:'Alien que cambia cartas: la carta que toma se vuelve Alien.'},
+ {id:'dreamwolf',n:'Lobo Soñador',e:'😴',t:'l',x:'day',max:1,o:18,s:5,w:'Lobo Soñador, levanta el pulgar sin abrir los ojos. Hombres lobo, abran los ojos y vean quién es el Lobo Soñador.',c:'Hombres lobo, cierren los ojos. Lobo Soñador, baja el pulgar.',d:'Lobo que no despierta; los lobos lo ven.'},
+ {id:'wolf',n:'Hombre lobo',e:'🐺',t:'l',x:'base',max:2,o:20,s:8,tr:['wolf','alpha','mystic'],w:'Hombres lobo, despierten y reconózcanse. Si son el único lobo, pueden mirar una carta del centro.',c:'Hombres lobo, cierren los ojos.',ec:1,d:'Conoce a los otros lobos. Lobo solitario: mira una carta del centro.'},
+ {id:'alpha',n:'Lobo Alfa',e:'👑',t:'l',x:'day',max:1,o:21,s:7,w:'Lobo Alfa, despierta. Intercambia la carta de lobo del centro con la de un jugador que no sea lobo.',d:'Convierte a otro jugador en lobo.'},
+ {id:'mystic',n:'Lobo Místico',e:'🔮',t:'l',x:'day',max:1,o:22,s:7,w:'Lobo Místico, despierta. Puedes mirar la carta de otro jugador.',d:'Lobo que mira una carta ajena.'},
+ {id:'minion',n:'Secuaz',e:'🎭',t:'l',x:'base',max:1,o:30,s:6,w:'Secuaz, despierta. Hombres lobo, levanten el pulgar para que el Secuaz los vea.',c:'Hombres lobo, bajen el pulgar. Secuaz, cierra los ojos.',ec:1,d:'Ve a los lobos. Gana con ellos.'},
+ {id:'vampire',n:'Vampiros',e:'🧛',t:'p',x:'vamp',max:1,o:33,s:9,tr:['vampire','count','master'],w:'Vampiros, despierten y reconózcanse. Después, elijan entre todos a un jugador que no sea vampiro y denle la Marca del Vampiro.',c:'Vampiros, cierren los ojos.',d:'Vampiro: conoce a su clan y marca a un jugador.'},
+ {id:'count',n:'Conde',e:'🦇',t:'p',x:'vamp',max:1,o:34,s:7,w:'Conde, despierta. Da la Marca del Miedo a otro jugador.',d:'Vampiro. Da la Marca del Miedo.'},
+ {id:'master',n:'Maestro',e:'🧙',t:'p',x:'vamp',max:1,o:35,s:7,w:'Maestro, despierta y realiza tu acción nocturna.',d:'Vampiro líder. No puede morir por su marca.'},
+ {id:'renfield',n:'Renfield',e:'🪰',t:'p',x:'vamp',max:1,o:36,s:7,w:'Renfield, despierta. Los vampiros levantan el pulgar. Después, da la Marca del Murciélago a otro jugador.',c:'Vampiros, bajen el pulgar. Renfield, cierra los ojos.',d:'Ve a los vampiros y marca a alguien.'},
+ {id:'diseased',n:'Enfermo',e:'🤒',t:'v',x:'vamp',max:1,o:37,s:6,w:'Enfermo, despierta. Da la Marca de la Enfermedad a uno de tus dos vecinos.',d:'Marca a un vecino con la enfermedad.'},
+ {id:'priest',n:'Sacerdote',e:'⛪',t:'v',x:'vamp',max:1,o:38,s:7,w:'Sacerdote, despierta. Da la Marca de la Claridad a otro jugador.',d:'Limpia marcas.'},
+ {id:'assassin',n:'Asesino',e:'🗡️',t:'o',x:'vamp',max:1,o:39,s:7,w:'Asesino, despierta. Da la Marca del Asesino a otro jugador.',d:'Rol solitario con marca propia.'},
+ {id:'apprassn',n:'Aprendiz de asesino',e:'🔪',t:'o',x:'vamp',max:1,o:40,s:6,w:'Aprendiz de asesino, despierta. El Asesino levanta el pulgar para que lo veas.',c:'Asesino, baja el pulgar. Aprendiz, cierra los ojos.',d:'Conoce al Asesino.'},
+ {id:'leader',n:'Líder',e:'🎖️',t:'v',x:'alien',max:1,o:43,s:7,sp:'leader',ec:1,d:'Ve a los Aliens (o a los lobos si no hay Aliens). Si todos ellos lo señalan al votar, pierde la aldea.'},
+ {id:'mason',n:'Masón',e:'🧱',t:'v',x:'base',max:2,o:45,s:7,w:'Masones, despierten y busquen al otro masón.',c:'Masones, cierren los ojos.',ec:1,d:'Se reconocen entre sí (siempre en pareja).'},
+ {id:'seer',n:'Vidente',e:'👁️',t:'v',x:'base',max:1,o:50,s:9,w:'Vidente, despierta. Puedes mirar la carta de otro jugador, o dos cartas del centro.',d:'Mira 1 carta de jugador o 2 del centro.'},
+ {id:'apprentice',n:'Aprendiz de vidente',e:'🔍',t:'v',x:'day',max:1,o:51,s:7,w:'Aprendiz de vidente, despierta. Puedes mirar una carta del centro.',d:'Mira 1 carta del centro.'},
+ {id:'pi',n:'Investigador paranormal',e:'🕵️',t:'v',x:'day',max:1,o:52,s:9,w:'Investigador paranormal, despierta. Puedes mirar las cartas de hasta dos jugadores. Si ves un lobo o un curtidor, te conviertes en ese rol y dejas de mirar.',d:'Mira hasta 2 cartas y puede contagiarse.'},
+ {id:'marksman',n:'Tirador',e:'🎯',t:'v',x:'vamp',max:1,o:53,s:8,w:'Tirador, despierta y realiza tu acción nocturna.',d:'Mira marcas y cartas con puntería.'},
+ {id:'psychic',n:'Psíquico',e:'🧠',t:'v',x:'alien',max:1,o:54,s:9,sp:'psychic',ec:1,d:'Mira las cartas que el narrador sortee esa noche.'},
+ {id:'robber',n:'Ladrón',e:'🦹',t:'v',x:'base',max:1,o:60,s:8,w:'Ladrón, despierta. Puedes intercambiar tu carta con la de otro jugador y mirar tu nueva carta.',d:'Roba el rol de otro jugador.'},
+ {id:'witch',n:'Bruja',e:'🧪',t:'v',x:'day',max:1,o:65,s:9,w:'Bruja, despierta. Puedes mirar una carta del centro y, si quieres, intercambiarla con la carta de cualquier jugador.',d:'Mira el centro y lo cambia por un jugador.'},
+ {id:'pickpocket',n:'Carterista',e:'🧤',t:'o',x:'vamp',max:1,o:66,s:7,w:'Carterista, despierta. Puedes intercambiar tu marca con la de otro jugador y mirar tu nueva marca.',d:'Roba marcas.'},
+ {id:'troubl',n:'Alborotador',e:'🌀',t:'v',x:'base',max:1,o:70,s:8,w:'Alborotador, despierta. Puedes intercambiar las cartas de otros dos jugadores.',d:'Intercambia cartas de otros dos jugadores.'},
+ {id:'gremlin',n:'Gremlin',e:'👺',t:'o',x:'vamp',max:1,o:72,s:8,w:'Gremlin, despierta. Puedes intercambiar las cartas o las marcas de dos jugadores.',d:'Intercambia cartas o marcas.'},
+ {id:'idiot',n:'Idiota del pueblo',e:'🤪',t:'v',x:'day',max:1,o:75,s:8,w:'Idiota del pueblo, despierta. Puedes mover las cartas de todos los demás jugadores un lugar a la izquierda o a la derecha.',d:'Desplaza todas las cartas un puesto.'},
+ {id:'rascal',n:'Granuja',e:'😼',t:'v',x:'alien',max:1,o:77,s:9,sp:'rascal',ec:1,d:'Mueve cartas como diga el narrador: a veces puede, a veces debe.'},
+ {id:'drunk',n:'Borracho',e:'🍺',t:'v',x:'base',max:1,o:80,s:7,w:'Borracho, despierta. Intercambia tu carta con una del centro, sin mirarla.',d:'Cambia su carta por una del centro.'},
+ {id:'insomniac',n:'Insomne',e:'🥱',t:'v',x:'base',max:1,o:90,s:6,w:'Insomne, despierta y mira tu carta por si ha cambiado.',ec:1,d:'Comprueba su carta al final.'},
+ {id:'revealer',n:'Revelador',e:'📢',t:'v',x:'day',max:1,o:95,s:8,w:'Revelador, despierta. Puedes voltear boca arriba la carta de otro jugador. Si es un lobo o un curtidor, vuelve a ponerla boca abajo.',d:'Muestra la carta de alguien.'},
+ {id:'exposer',n:'Expositor',e:'🔦',t:'v',x:'alien',max:1,o:97,s:8,sp:'exposer',d:'Voltea 1, 2 o 3 cartas del centro, según lo que se sortee.'},
+ {id:'curator',n:'Curador',e:'🏺',t:'v',x:'day',max:1,o:100,s:7,w:'Curador, despierta. Coloca un marcador de artefacto frente a un jugador.',d:'Reparte un artefacto.'},
+ {id:'bodyguard',n:'Guardaespaldas',e:'💂',t:'v',x:'day',max:1,o:105,s:6,w:'Guardaespaldas, despierta y señala a un jugador: no podrá ser eliminado por la votación.',d:'Protege a un jugador de la votación.'},
+ {id:'aura',n:'Vidente del aura',e:'✨',t:'v',x:'vamp',max:1,o:110,s:8,w:'Todos los que hayan mirado o movido una carta o una marca esta noche, levanten el pulgar. Vidente del aura, abre los ojos y míralos.',c:'Todos, bajen el pulgar. Vidente del aura, cierra los ojos.',d:'Descubre quién ha actuado.'},
+ {id:'blob',n:'Blob',e:'🫧',t:'o',x:'alien',max:1,o:112,s:2,sp:'blob',d:'No despierta. El narrador dice qué vecinos forman parte del Blob; gana si ninguno muere.'},
+ {id:'mortician',n:'Enterrador',e:'⚰️',t:'o',x:'alien',max:1,o:114,s:7,sp:'mortician',d:'Puede mirar a sus vecinos, según el sorteo. Gana si muere uno de ellos.'},
+ {id:'hunter',n:'Cazador',e:'🏹',t:'v',x:'base',max:1,o:null,d:'Si muere, se lleva a quien señale.'},
+ {id:'tanner',n:'Curtidor',e:'🪢',t:'o',x:'base',max:1,o:null,d:'Gana si él mismo muere.'},
+ {id:'villager',n:'Aldeano',e:'🧑‍🌾',t:'v',x:'base',max:3,o:null,d:'Sin poder. Solo su voto.'},
+ {id:'cursed',n:'Maldito',e:'☠️',t:'v',x:'vamp',max:1,o:null,d:'Sin acción nocturna.'}
+];
+const EN={doppel:['Doppelganger'],sentinel:['Sentinel'],dreamwolf:['Dream Wolf'],wolf:['Werewolf','Hombres lobo'],alpha:['Alpha Wolf'],mystic:['Mystic Wolf'],minion:['Minion'],vampire:['Vampire','Vampiros'],count:['Count'],master:['Master'],renfield:['Renfield'],diseased:['Diseased'],priest:['Priest'],assassin:['Assassin'],apprassn:['Apprentice Assassin'],mason:['Mason','Masones'],seer:['Seer'],apprentice:['Apprentice Seer'],pi:['Paranormal Investigator'],marksman:['Marksman'],robber:['Robber'],witch:['Witch'],pickpocket:['Pickpocket'],troubl:['Troublemaker'],gremlin:['Gremlin'],idiot:['Village Idiot'],drunk:['Drunk'],insomniac:['Insomniac'],revealer:['Revealer'],curator:['Curator'],bodyguard:['Bodyguard'],aura:['Aura Seer','Vidente del aura'],
+ oracle:['Oracle'],alien:['Alien','Aliens'],bodysnatch:['Body Snatcher'],leader:['Leader'],psychic:['Psychic'],rascal:['Rascal'],exposer:['Exposer'],mortician:['Mortician']};
+const norm=x=>x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function mark(t,r,key){
+  const e=S.en&&EN[r.id];if(!e)return t;key=key||e[1]||r.n;
+  if(norm(e[0])===norm(key))return t;
+  const i=t.indexOf(key);return i<0?t:t.slice(0,i+key.length)+' {{'+e[0]+'}}'+t.slice(i+key.length);
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TEAM={v:'Aldea',l:'Lobos',p:'Vampiros',a:'Aliens',o:'Por su cuenta'};
+const TCOL={v:'#8db8ec',l:'#e8705a',p:'#d07ab4',a:'#8fe3a1',o:'#d6bb6c'};
+const ALIENS=['alien','groob','zerb','bodysnatch'];
+const PRESETS={
+ easy:['wolf','wolf','seer','robber','troubl','villager','insomniac','villager','villager','hunter','mason','mason','villager'],
+ med:['wolf','wolf','seer','robber','troubl','drunk','insomniac','minion','mason','mason','hunter','tanner','villager'],
+ hard:['wolf','alpha','seer','witch','troubl','doppel','robber','insomniac','minion','pi','mystic','idiot','tanner'],
+ vamp:['wolf','vampire','count','seer','robber','troubl','master','renfield','priest','insomniac','aura','hunter','villager'],
+ alien:['alien','alien','oracle','psychic','rascal','cow','leader','exposer','synthetic','mortician','villager','blob','groob']
+};
+const LVLNAME={easy:'Fácil',med:'Clásico',hard:'Difícil',vamp:'Vampiros',alien:'Aliens',chaos:'Caos'};
+
+/* ======================= ESTADO ======================= */
+const S={n:5,cnt:{},lvl:'med',custom:[],mood:'forest',mvol:.6,vvol:1,rate:1,pace:1,disc:5,jit:1,voice:'',en:1,tab:'base'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('onuw_v1')||'{}'))}catch(e){}
+if(!S.cnt||typeof S.cnt!=='object')S.cnt={};
+if(!EXP[S.tab])S.tab='base';
+const save=()=>{try{localStorage.setItem('onuw_v1',JSON.stringify({n:S.n,cnt:S.cnt,lvl:S.lvl,custom:S.custom,mood:S.mood,mvol:S.mvol,vvol:S.vvol,rate:S.rate,pace:S.pace,disc:S.disc,jit:S.jit,voice:S.voice,en:S.en,tab:S.tab}))}catch(e){}};
+const $=id=>document.getElementById(id);
+const allRoles=()=>R.concat(S.custom.map((c,i)=>({id:c.id,n:c.n,e:c.e||'⭐',t:'o',x:'custom',max:1,o:(R.find(r=>r.id===c.after)?.o??0)+.5+i*.01,s:c.s,w:c.w,d:'Rol personalizado.'})));
+const sel=id=>(S.cnt[id]||0)>0;
+const activeRoles=()=>allRoles().filter(r=>r.o!=null&&(r.tr?r.tr.some(sel):sel(r.id))).sort((a,b)=>a.o-b.o);
+
+/* ======================= PRESETS ======================= */
+function buildPreset(lvl,n){
+  const total=n+3; let list=[];
+  if(lvl==='chaos'){
+    const skip=['count','master','vampire','alien','synthetic','groob','zerb','bodysnatch','cow'];
+    const pool=R.filter(r=>!skip.includes(r.id)).map(r=>r.id);
+    list=['wolf'];
+    const bag=pool.filter(i=>i!=='wolf'&&i!=='mason').sort(()=>Math.random()-.5);
+    if(n>=6&&Math.random()<.4){list.push('vampire','count','master')}
+    else if(n>=5&&Math.random()<.4){list.push('alien','alien');if(Math.random()<.5)list.push('cow')}
+    if(Math.random()<.5){list.push('wolf')}
+    if(n>=5&&Math.random()<.5){list.push('mason','mason')}
+    for(const id of bag){if(list.length>=total)break;if(!list.includes(id))list.push(id)}
+    list=list.slice(0,total);
+  }else{
+    list=PRESETS[lvl].slice(0,total);
+    while(list.length<total)list.push('villager');
+  }
+  const cnt={};list.forEach(i=>cnt[i]=(cnt[i]||0)+1);
+  if(cnt.mason===1){delete cnt.mason;cnt.villager=(cnt.villager||0)+1}
+  return cnt;
+}
+function applyLevel(l){S.lvl=l;S.cnt=buildPreset(l,S.n);if(l==='alien')S.tab='alien';else if(l==='vamp')S.tab='vamp';render();save()}
+
+/* ======================= UI SETUP ======================= */
+function total(){return Object.values(S.cnt).reduce((a,b)=>a+b,0)}
+function moonPath(f){
+  const cx=50,cy=50,r=46;f=Math.max(0,Math.min(1,f));
+  if(f<=0.001)return '';
+  if(f>=0.999)return `M${cx},${cy-r}A${r},${r} 0 1 1 ${cx},${cy+r}A${r},${r} 0 1 1 ${cx},${cy-r}Z`;
+  const rx=Math.abs(1-2*f)*r;
+  return `M${cx},${cy-r}A${r},${r} 0 0 1 ${cx},${cy+r}A${rx},${r} 0 0 ${f<.5?0:1} ${cx},${cy-r}Z`;
+}
+function render(){
+  $('pn').textContent=S.n;
+  const need=S.n+3,tot=total();
+  // luna
+  $('moonLit').setAttribute('d',moonPath(tot/need));
+  $('moonWrap').classList.toggle('full',tot===need);
+  $('moonWrap').classList.toggle('over',tot>need);
+  $('cardsBig').innerHTML=`${tot} <em>de ${need} cartas</em>`;
+  const note=$('cardsNote');
+  note.textContent=tot===need?`Una por jugador y tres al centro.`:tot<need?`Faltan ${need-tot} ${need-tot===1?'carta':'cartas'}: una por jugador y tres al centro.`:`Sobran ${tot-need} ${tot-need===1?'carta':'cartas'}: quita ${tot-need===1?'una':'algunas'}.`;
+  note.className='cardsNote'+(tot===need?'':' bad');
+  document.querySelectorAll('.mix').forEach(b=>b.classList.toggle('on',b.dataset.l===S.lvl));
+
+  // pestañas
+  const roles=allRoles(),groups={base:[],day:[],vamp:[],alien:[],custom:[]};
+  roles.forEach(r=>(groups[r.x]=groups[r.x]||[]).push(r));
+  $('tabs').innerHTML=Object.keys(EXP).map(x=>{
+    const c=groups[x].reduce((a,r)=>a+(S.cnt[r.id]||0),0);
+    return `<button class="tab" role="tab" data-tab="${x}" aria-selected="${S.tab===x}">${EXP[x]}<i class="${c?'':'z'}">${c}</i></button>`}).join('');
+  $('tabNote').textContent=EXPNOTE[S.tab];
+  const g=groups[S.tab]||[];
+  $('roleList').innerHTML=g.length?g.map(r=>{const k=S.cnt[r.id]||0;
+    const wake=r.o==null?(r.wk||'No despierta'):'';
+    return `<li class="role t-${r.t} ${k?'sel':''}"><div class="em" aria-hidden="true">${esc(r.e)}</div>
+    <div><div class="nm">${esc(r.n)}<span class="meta">${TEAM[r.t]}</span></div><div class="ds">${esc(r.d)}${wake?` <span class="wk">${wake}.</span>`:''}</div></div>
+    <div class="acts">${r.x==='custom'?`<button class="del" data-del="${r.id}" aria-label="Eliminar ${esc(r.n)}">Eliminar</button>`:''}<span class="step sm"><button data-r="${r.id}" data-d="-1" aria-label="Quitar ${esc(r.n)}">−</button><b>${k}</b><button data-r="${r.id}" data-d="1" aria-label="Añadir ${esc(r.n)}">+</button></span></div></li>`}).join('')
+    :`<li class="empty">Aún no tienes roles propios. Crea uno aquí abajo.</li>`;
+  $('custForm').hidden=S.tab!=='custom';
+
+  // orden de la noche
+  const act=activeRoles();
+  $('order').innerHTML=act.length?act.map(r=>`<li>${esc(r.e)} ${esc(r.sn||r.n)}${r.sp&&r.sp!=='leader'?' <span>acción al azar</span>':''}</li>`).join(''):'<li class="empty" style="counter-increment:none">Ningún rol elegido despierta de noche.</li>';
+
+  const hasW=['wolf','alpha','mystic','dreamwolf','vampire','count','master','assassin',...ALIENS].some(sel);
+  $('sumLine').innerHTML=tot===need?(hasW?`<b>${LVLNAME[S.lvl]||'Mezcla propia'}</b>, ${S.n} jugadores`:'<span class="warn">No hay lobos, vampiros ni Aliens</span>'):`<span class="warn">Elige ${need} cartas (llevas ${tot})</span>`;
+  $('go').disabled=tot!==need;
+  const af=$('cAf'),cur=af.value;
+  af.innerHTML='<option value="">Al principio de la noche</option>'+R.filter(r=>r.o!=null).sort((a,b)=>a.o-b.o).map(r=>`<option value="${r.id}">${r.e} ${esc(r.sn||r.n)}</option>`).join('');
+  af.value=cur;
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;S.tab=b.dataset.tab;render();save();document.querySelector(`.tab[data-tab="${S.tab}"]`)?.focus()});
+$('roleList').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del){S.custom=S.custom.filter(c=>c.id!==b.dataset.del);delete S.cnt[b.dataset.del];S.lvl=null;render();save();return}
+  const r=allRoles().find(r=>r.id===b.dataset.r);if(!r)return;
+  const v=Math.max(0,Math.min(r.max,(S.cnt[r.id]||0)+(+b.dataset.d)));
+  if(v)S.cnt[r.id]=v;else delete S.cnt[r.id];
+  S.lvl=null;render();save();
+  document.querySelector(`#roleList button[data-r="${r.id}"][data-d="${b.dataset.d}"]`)?.focus();
+});
+$('levels').addEventListener('click',e=>{const b=e.target.closest('.mix');if(b)applyLevel(b.dataset.l)});
+$('pm').onclick=()=>{if(S.n>3){S.n--;S.lvl?applyLevel(S.lvl):(render(),save())}};
+$('pp').onclick=()=>{if(S.n<10){S.n++;S.lvl?applyLevel(S.lvl):(render(),save())}};
+$('cAdd').onclick=()=>{
+  const n=$('cNm').value.trim();if(!n){$('cNm').focus();return}
+  const id='c'+Date.now();
+  S.custom.push({id,n,e:$('cEm').value.trim()||'⭐',after:$('cAf').value,s:Math.max(2,Math.min(40,+$('cSc').value||7)),w:$('cTx').value.trim()||`${n}, despierta y realiza tu acción.`});
+  S.cnt[id]=1;S.lvl=null;$('cNm').value='';$('cTx').value='';$('cEm').value='';render();save();
+};
+
+/* hojas de ajustes y ayuda */
+function openSheet(d){if(d.showModal){try{d.showModal();return}catch(e){}}d.setAttribute('open','')}
+function closeSheet(d){if(d.close)d.close();else d.removeAttribute('open')}
+$('openSet').onclick=()=>openSheet($('setDlg'));
+$('openHelp').onclick=()=>openSheet($('helpDlg'));
+document.querySelectorAll('dialog.sheet').forEach(d=>{
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))closeSheet(d)});
+  d.addEventListener('close',()=>{if(Aud.cur&&!document.body.className){Aud.stop();$('tMusic').textContent='Probar la música'}});
+});
+
+/* ======================= AUDIO ======================= */
+const Aud={
+  ctx:null,master:null,duck:null,rev:null,cur:null,
+  init(){
+    if(this.ctx){this.ctx.resume&&this.ctx.resume();return true}
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
+    const c=this.ctx=new C();
+    this.master=c.createGain();this.master.gain.value=S.mvol;this.master.connect(c.destination);
+    this.duck=c.createGain();this.duck.gain.value=1;this.duck.connect(this.master);
+    const len=c.sampleRate*3.2,imp=c.createBuffer(2,len,c.sampleRate);
+    for(let ch=0;ch<2;ch++){const d=imp.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
+    const cv=c.createConvolver();cv.buffer=imp;const rg=c.createGain();rg.gain.value=.7;cv.connect(rg);rg.connect(this.duck);this.rev=cv;
+    return true;
+  },
+  setVol(v){if(this.master)this.master.gain.setTargetAtTime(v,this.ctx.currentTime,.1)},
+  setDuck(on){if(this.duck)this.duck.gain.setTargetAtTime(on?.55:1,this.ctx.currentTime,.25)},
+  play(mood){
+    if(!this.init())return;this.stop(true);
+    const c=this.ctx,out=c.createGain();out.gain.value=0;out.connect(this.duck);
+    out.gain.setTargetAtTime(1,c.currentTime,1.2);
+    const m=MOODS[mood](c,out,this.rev);
+    this.cur={out,m};
+  },
+  stop(quick){
+    if(!this.cur)return;const {out,m}=this.cur,c=this.ctx;this.cur=null;
+    out.gain.setTargetAtTime(0,c.currentTime,quick?.2:1.2);
+    setTimeout(()=>{try{m.stop()}catch(e){}try{out.disconnect()}catch(e){}},quick?900:5000);
+  },
+  tone(freqs,dur=4,vol=.3){
+    if(!this.init())return;const c=this.ctx,t=c.currentTime;
+    freqs.forEach((f,i)=>{[1,2.76,5.4].forEach((p,k)=>{
+      const o=c.createOscillator(),g=c.createGain();o.frequency.value=f*p;o.type='sine';
+      g.gain.setValueAtTime(0,t+i*.02);g.gain.linearRampToValueAtTime(vol/(k+1.5),t+.02+i*.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur/(k+1));
+      o.connect(g);g.connect(this.duck);g.connect(this.rev);o.start(t);o.stop(t+dur+.2)})});
+  }
+};
+function noiseSrc(c,type){
+  const len=c.sampleRate*5,b=c.createBuffer(2,len,c.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;if(type==='brown'){last=(last+.02*w)/1.02;d[i]=last*3.5}else d[i]=w}}
+  const s=c.createBufferSource();s.buffer=b;s.loop=true;s.start();return s;
+}
+function lfo(c,freq,depth,param,list){const o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;g.gain.value=depth;o.connect(g);g.connect(param);o.start();list.push(o);return o}
+function osc(c,type,f,vol,dests,list){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;o.connect(g);dests.forEach(d=>g.connect(d));o.start();list.push(o);return {o,g}}
+function mk(){const stops=[],timers=[];return {stops,timers,stop(){stops.forEach(o=>{try{o.stop()}catch(e){}});timers.forEach(t=>clearInterval(t));timers.forEach(t=>clearTimeout(t))}}}
+function every(m,fn,lo,hi){const loop=()=>{m.timers.push(setTimeout(()=>{fn();loop()},(lo+Math.random()*(hi-lo))*1000))};loop()}
+const MOODS={
+ forest(c,out,rev){
+  const m=mk();
+  const w=noiseSrc(c,'brown');m.stops.push(w);
+  const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=520;bp.Q.value=.7;
+  const wg=c.createGain();wg.gain.value=1.5;w.connect(bp);bp.connect(wg);wg.connect(out);
+  lfo(c,.06,260,bp.frequency,m.stops);lfo(c,.1,.5,wg.gain,m.stops);
+  [55,82.4,110.5].forEach((f,i)=>osc(c,'sine',f,.1-i*.02,[out,rev],m.stops));
+  const cr=osc(c,'sine',4300,0,[],m.stops),cg=c.createGain();cg.gain.value=0;
+  const am=c.createGain();am.gain.value=0;cr.o.connect(am);
+  const pulse=c.createOscillator();pulse.type='square';pulse.frequency.value=13;const pg=c.createGain();pg.gain.value=.5;pulse.connect(pg);pg.connect(am.gain);pulse.start();m.stops.push(pulse);
+  am.connect(cg);cg.connect(out);cr.g.gain.value=.012;
+  every(m,()=>{const t=c.currentTime;cg.gain.cancelScheduledValues(t);cg.gain.setValueAtTime(cg.gain.value,t);cg.gain.linearRampToValueAtTime(1,t+1.5);cg.gain.linearRampToValueAtTime(0,t+5+Math.random()*4)},6,12);
+  every(m,()=>{const t=c.currentTime,f=330+Math.random()*60;[0,.55].forEach((d,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=i?f*.88:f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.05,t+d+.08);g.gain.exponentialRampToValueAtTime(.0001,t+d+.7);o.connect(g);g.connect(out);g.connect(rev);o.start(t+d);o.stop(t+d+.8)})},14,28);
+  return m;
+ },
+ crypt(c,out,rev){
+  const m=mk();
+  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;lp.Q.value=4;lp.connect(out);lp.connect(rev);
+  [55,55.4,54.6,110.2].forEach((f,i)=>osc(c,'sawtooth',f,.07,[lp],m.stops));
+  lfo(c,.05,260,lp.frequency,m.stops);
+  [220,261.6,329.6].forEach((f,i)=>{const p=osc(c,'sine',f,0,[out,rev],m.stops);lfo(c,.04+i*.017,.025,p.g.gain,m.stops);p.g.gain.value=.03});
+  const w=noiseSrc(c,'brown');m.stops.push(w);const wf=c.createBiquadFilter();wf.type='lowpass';wf.frequency.value=700;const wg=c.createGain();wg.gain.value=.5;w.connect(wf);wf.connect(wg);wg.connect(out);
+  const sc=[220,261.6,293.7,329.6,392,440,523.3];
+  every(m,()=>{const f=sc[Math.floor(Math.random()*sc.length)]*(Math.random()<.3?.5:1),t=c.currentTime;[1,2.76,5.4].forEach((p,k)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f*p;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09/(k+1),t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+6/(k+1));o.connect(g);g.connect(out);g.connect(rev);o.start(t);o.stop(t+6.2)})},5,12);
+  return m;
+ },
+ storm(c,out,rev){
+  const m=mk();
+  const r=noiseSrc(c,'white');m.stops.push(r);
+  const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;
+  const rg=c.createGain();rg.gain.value=.32;r.connect(hp);hp.connect(lp);lp.connect(rg);rg.connect(out);lfo(c,.08,.06,rg.gain,m.stops);
+  const b=noiseSrc(c,'brown');m.stops.push(b);const bl=c.createBiquadFilter();bl.type='lowpass';bl.frequency.value=160;const bg=c.createGain();bg.gain.value=1.1;b.connect(bl);bl.connect(bg);bg.connect(out);
+  osc(c,'sine',49,.08,[out],m.stops);
+  every(m,()=>{const n=noiseSrc(c,'brown'),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=220;const g=c.createGain(),t=c.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(2.2,t+.4);g.gain.exponentialRampToValueAtTime(.001,t+5);n.connect(f);f.connect(g);g.connect(out);g.connect(rev);setTimeout(()=>{try{n.stop();g.disconnect()}catch(e){}},5500)},10,24);
+  return m;
+ }
+};
+
+/* ======================= VOZ ======================= */
+let voices=[],enVoices=[];
+function loadVoices(){
+  if(!('speechSynthesis' in window)){$('voiceNote').textContent='Este navegador no tiene voz sintética: la narración se mostrará solo en texto.';return}
+  const av=speechSynthesis.getVoices();
+  enVoices=av.filter(v=>/^en/i.test(v.lang)).sort((a,b)=>((/^en[-_]us/i.test(b.lang)?2:0)+(/Google|Natural|Online/i.test(b.name)?1:0))-((/^en[-_]us/i.test(a.lang)?2:0)+(/Google|Natural|Online/i.test(a.name)?1:0)));
+  voices=av.filter(v=>/^es/i.test(v.lang));
+  const sel=$('voice');
+  if(!voices.length){sel.innerHTML='<option value="">Sin voz en español: se usa la predeterminada</option>';$('voiceNote').textContent='Este dispositivo no tiene voces en español. La narración también se muestra en texto.';return}
+  const rank=v=>{const l=v.lang.replace('_','-').toLowerCase();let r=/^es-cl/.test(l)?0:/^es-(419|us|mx|ar|co|pe|uy)/.test(l)?10:/^es-es/.test(l)?30:20;if(/Google|Natural|Online/i.test(v.name))r-=3;return r};
+  const all=voices.sort((a,b)=>rank(a)-rank(b));
+  sel.innerHTML=all.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+  if(S.voice&&all.some(v=>v.name===S.voice)&&/^es[-_]cl/i.test(all[0].lang)===/^es[-_]cl/i.test((all.find(v=>v.name===S.voice)||{}).lang))sel.value=S.voice;else{sel.value=all[0].name;S.voice=all[0].name}
+  const cl=all.some(v=>/^es[-_]cl/i.test(v.lang));
+  $('voiceNote').textContent=cl?'Hay una voz chilena (es-CL) y se usa por defecto.':'Este dispositivo no tiene voz es-CL, así que se usa la más latinoamericana disponible. Si instalas una voz es-CL en los ajustes de voz del sistema, aparecerá aquí.';
+}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+let speakState={done:true};
+function speakStart(raw){
+  const parts=raw.split(/\{\{(.+?)\}\}/),plain=parts.join(' ');
+  const st={done:false,t:0,limit:plain.length*140/S.rate+4000+parts.length*600};speakState=st;
+  if(!('speechSynthesis' in window)||S.vvol<=0.001){st.limit=Math.max(1800,plain.length*70);return st}
+  try{
+    speechSynthesis.cancel();
+    const segs=parts.map((p,i)=>({p,en:i%2===1})).filter(x=>x.p.trim());
+    segs.forEach((g,i)=>{
+      const u=new SpeechSynthesisUtterance(g.p.replace(/^[\s,]+/,'').trim()||g.p);u.rate=S.rate;u.pitch=.82;u.volume=S.vvol;
+      if(g.en){u.lang='en-US';if(enVoices[0]){u.voice=enVoices[0];u.lang=enVoices[0].lang}}
+      else{u.lang='es-CL';const v=voices.find(v=>v.name===S.voice);if(v){u.voice=v;u.lang=v.lang}}
+      if(i===segs.length-1){u.onend=()=>{st.done=true};}
+      u.onerror=()=>{if(i===segs.length-1)st.done=true};
+      speechSynthesis.speak(u);
+    });
+  }catch(e){}
+  return st;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ======================= ACCIONES AL AZAR (ALIENS) ======================= */
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const pnum=()=>1+Math.floor(Math.random()*S.n);
+function two(){const a=pnum();let b=pnum(),k=0;while(b===a&&k++<20)b=pnum();return [a,b].sort((x,y)=>x-y)}
+const alienOn=()=>ALIENS.some(sel)||sel('synthetic');
+const SP={
+ alien(r){
+  const who=['Aliens'];
+  if(sel('synthetic'))who.push('Alien sintético');
+  if(sel('groob')||sel('zerb'))who.push(sel('groob')&&sel('zerb')?'Groob y Zerb':sel('groob')?'Groob':'Zerb');
+  if(sel('bodysnatch'))who.push('Ladrón de cuerpos');
+  const list=who.length>1?who.slice(0,-1).join(', ')+' y '+who[who.length-1]:who[0];
+  let w=`${list}, despierten y reconózcanse.`;
+  let c='Aliens, cierren los ojos.';
+  if(sel('cow')){w+=' Vaca, saca el puño sin abrir los ojos. Si un Alien está junto a la Vaca, uno de ellos le toca el puño.';c='Aliens, cierren los ojos. Vaca, baja el puño.'}
+  const[a,b]=two(),p=pnum();
+  w+=' '+rnd([
+   `Aliens, pueden mirar juntos la carta del jugador número ${p}.`,
+   `Aliens, pueden mirar juntos una carta del centro.`,
+   `Aliens, elijan en silencio a un jugador que no sea Alien y tóquenle el hombro. Esa persona ahora es Alien, sea cual sea su carta.`,
+   `Aliens, el Alien con el número más bajo puede intercambiar su carta con la del jugador número ${p}, sin mirarla.`,
+   `Aliens, pueden intercambiar las cartas de los jugadores ${a} y ${b}.`,
+   `Aliens, esta noche no hacen nada más.`
+  ]);
+  return {w,c,s:r.s+(sel('cow')?3:0)};
+ },
+ snatch(r){
+  const t=rnd(['la de otro jugador que no sea Alien','la del jugador a tu izquierda','la del jugador a tu derecha',`la del jugador número ${pnum()}`]);
+  return {w:`Ladrón de cuerpos, despierta. Puedes intercambiar tu carta con ${t}, sin mirarla. La carta que tomes se convierte en una carta de Alien.`,c:'Ladrón de cuerpos, cierra los ojos.'};
+ },
+ leader(r){
+  const al=alienOn(),g=al?'Aliens':'Hombres lobo',gl=al?'los Aliens':'los lobos';
+  return {w:`${g}, sin abrir los ojos, levanten el pulgar. Líder, despierta y mira quiénes son ${gl}.`,c:`${g}, bajen el pulgar. Líder, cierra los ojos.`};
+ },
+ psychic(r){
+  const[a,b]=two(),p=pnum(),par=Math.random()<.5;
+  return {w:'Psíquico, despierta. '+rnd([
+   `Puedes mirar la carta del jugador número ${p}.`,
+   `Puedes mirar las cartas de los jugadores ${a} y ${b}.`,
+   'Puedes mirar la carta de uno de tus vecinos.',
+   'Puedes mirar las cartas de tus dos vecinos.',
+   `Puedes mirar la carta de un jugador con número ${par?'par':'impar'}.`
+  ])};
+ },
+ rascal(r){
+  const[a,b]=two(),p=pnum();
+  return {w:'Granuja, despierta. '+rnd([
+   `Puedes intercambiar las cartas de los jugadores ${a} y ${b}.`,
+   `Debes intercambiar tu carta con la del jugador número ${p} y mirar tu nueva carta.`,
+   'Puedes mirar una carta del centro e intercambiarla con la de cualquier jugador.',
+   `Puedes mover las cartas de todos los demás jugadores un lugar hacia tu ${Math.random()<.5?'izquierda':'derecha'}.`,
+   'Debes intercambiar tu carta con una del centro, sin mirarla.',
+   'Puedes intercambiar las cartas de tus dos vecinos.'
+  ])};
+ },
+ exposer(r){
+  const x=Math.random(),k=x<.45?1:x<.85?2:3;
+  return {w:`Expositor, despierta. Voltea boca arriba ${k===1?'una carta':k===2?'dos cartas':'las tres cartas'} del centro. ${k===1?'Puedes voltearla o no voltear ninguna.':'Debes voltear todas o ninguna.'}`};
+ },
+ blob(r){
+  const t=rnd([['El jugador a la izquierda del Blob','forma'],['El jugador a la derecha del Blob','forma'],['Los jugadores a ambos lados del Blob','forman']]);
+  return {w:`Sin abrir los ojos, escuchen: ${t[0].charAt(0).toLowerCase()+t[0].slice(1)} ${t[1]} parte del Blob.`,c:null,quietWait:true};
+ },
+ mortician(r){
+  return {w:'Enterrador, despierta. '+rnd([
+   'Puedes mirar la carta de tu vecino de la izquierda.',
+   'Puedes mirar la carta de tu vecino de la derecha.',
+   'Puedes mirar las cartas de tus dos vecinos.',
+   'Esta noche no puedes mirar ninguna carta.'
+  ]),c:'Enterrador, cierra los ojos.'};
+ },
+ oracle(r){
+  const p=pnum(),secret=1+Math.floor(Math.random()*10);
+  const qs=[
+   {q:'¿Quieres intercambiar tu carta con una del centro, sin mirarla?',a:['Sí','No'],r:i=>i===0?'Hazlo ahora, sin mirar la carta nueva.':'Deja tu carta donde está.'},
+   {q:`¿Quieres mirar la carta del jugador número ${p}?`,a:['Sí','No'],r:i=>i===0?`Mira ahora la carta del jugador número ${p}.`:'No mires ninguna carta.'},
+   {q:'Elige: ¿par o impar? Si aciertas el número secreto del narrador, podrás mirar una carta del centro.',a:['Par','Impar'],r:i=>((secret%2===0)===(i===0))?`Acertaste: salió el ${secret}. Mira una carta del centro.`:`Fallaste: salió el ${secret}. No mires nada.`}
+  ];
+  if(alienOn())qs.push({q:'¿Quieres convertirte en Alien?',a:['Sí','No'],r:i=>i===0?'Ahora eres Alien: ganas con los Aliens, sea cual sea tu carta.':'Sigues siendo de la aldea.'});
+  return {w:'Oráculo, despierta. Lee la pregunta en la pantalla y responde tocando una opción.',c:'Oráculo, cierra los ojos.',oracle:rnd(qs)};
+ }
+};
+
+/* ======================= MOTOR DE NARRACIÓN ======================= */
+const N={run:0,paused:false,skip:false,jump:null,idx:0,steps:[],wl:null};
+function buildScript(){
+  const steps=[];
+  const act=activeRoles();
+  const hasDop=sel('doppel'),cowWolf=sel('cow')&&!alienOn();
+  steps.push({k:'say',g:0,em:'🌙',nm:'Cae la noche',t:'Es de noche. Todo el mundo, cierren los ojos y dejen las cartas boca abajo.'});
+  steps.push({k:'wait',g:0,s:4});
+  act.forEach((r,i)=>{
+    const g=i+1,jit=()=>S.jit==1?(.85+Math.random()*.3):1,nm=r.sn||r.n,tm=r.t;
+    let w=r.w,c=r.c,s=r.s,orc=null,quiet=false;
+    if(r.sp){const o=SP[r.sp](r);w=o.w;if(o.c!==undefined)c=o.c;if(o.s)s=o.s;orc=o.oracle||null;quiet=!!o.quietWait}
+    if(r.id==='wolf'&&cowWolf){w+=' Vaca, saca el puño sin abrir los ojos. Si un lobo está junto a la Vaca, uno de ellos le toca el puño.';c=(c||'')+' Vaca, baja el puño.';s+=3}
+    steps.push({k:'say',g,em:r.e,nm,tm,t:mark(w,r)});
+    if(orc)steps.push({k:'oracle',g,em:r.e,nm,tm,s:s*jit(),q:orc,act:true});
+    else steps.push({k:'wait',g,s:s*(quiet?1:jit()),act:!quiet,tm});
+    if(c!==null){
+      steps.push({k:'say',g,em:r.e,nm,tm,t:c||`${r.n}, cierra los ojos.`,quiet:true});
+      steps.push({k:'wait',g,s:2});
+    }
+    if(hasDop&&r.ec){
+      steps.push({k:'say',g,em:'🪞',nm:'Doppelgänger como '+nm,tm:'v',t:mark(`Doppelgänger, si te has convertido en ${r.n}, despierta ahora y actúa como tal.`,r,r.n)});
+      steps.push({k:'wait',g,s:s*.75*jit(),act:true});
+      steps.push({k:'say',g,em:'🪞',nm:'Doppelgänger',tm:'v',t:'Doppelgänger, cierra los ojos.',quiet:true});
+      steps.push({k:'wait',g,s:2});
+    }
+  });
+  const g=act.length+1;
+  steps.push({k:'say',g,em:'🌅',nm:'Amanece',t:'La noche termina. Mantengan los ojos cerrados un momento más.'});
+  steps.push({k:'wait',g,s:3});
+  steps.push({k:'say',g,em:'☀️',nm:'¡Es de día!',t:'¡Amanece! Todos los jugadores, abran los ojos.',end:true});
+  return steps;
+}
+function setTeam(t){document.documentElement.style.setProperty('--team',t&&TCOL[t]?TCOL[t]:'var(--lamp)')}
+async function waitStep(sec){
+  let ms=sec*S.pace*(sec<=4?1/S.pace:1)*1000; // las esperas cortas no escalan
+  N.wl=ms;
+  while(ms>0&&!N.skip&&N.jump==null){await sleep(100);if(!N.paused)ms-=100}
+}
+async function oracleStep(s,my){
+  const box=$('oracle'),ans=$('oans');let got=null;
+  $('oq').textContent=s.q.q;$('oa0').textContent=s.q.a[0];$('oa1').textContent=s.q.a[1];$('ores').textContent='';
+  ans.style.display='';box.hidden=false;
+  const pick=i=>{if(got!=null)return;got=i;ans.style.display='none';$('ores').textContent=s.q.r(i)};
+  $('oa0').onclick=()=>pick(0);$('oa1').onclick=()=>pick(1);
+  let ms=Math.max(9000,s.s*S.pace*1000);
+  while(ms>0&&!N.skip&&N.jump==null&&N.run===my){await sleep(100);if(!N.paused){ms-=100;if(got==null&&ms<=3500)pick(Math.random()<.5?0:1)}}
+  box.hidden=true;$('oa0').onclick=$('oa1').onclick=null;
+}
+async function sayStep(s){
+  Aud.setDuck(true);
+  const st=speakStart(s.t);
+  while(!st.done&&!N.skip&&N.jump==null){await sleep(100);if(!N.paused){st.t+=100;if(st.t>st.limit)st.done=true}}
+  if(N.skip||N.jump!=null){try{speechSynthesis.cancel()}catch(e){}}
+  Aud.setDuck(false);
+}
+async function runNight(){
+  const my=++N.run;N.steps=buildScript();N.paused=false;N.skip=false;N.jump=null;
+  document.body.className='mode-night';$('bPause').textContent='⏸ Pausa';$('oracle').hidden=true;setTeam(null);
+  $('rem').textContent='🌙';$('rname').textContent='La noche cae';$('subs').textContent='';
+  const steps=N.steps,lastG=steps[steps.length-1].g;
+  Aud.play(S.mood);
+  await sleepP(my,3500); // la música arranca antes de la voz
+  let i=0;
+  while(i<steps.length&&N.run===my){
+    const s=steps[i];N.idx=i;
+    $('prog').style.width=Math.round(s.g/lastG*100)+'%';
+    if(s.k==='say'){
+      $('rem').textContent=s.em;$('rname').textContent=s.nm;$('subs').textContent=s.t.replace(/\{\{(.+?)\}\}/g,'($1)');setTeam(s.tm);
+      if(s.end){Aud.tone([196,293.7],6,.35)}
+      await sayStep(s);
+      if(s.end&&N.run===my){await sleepP(my,1200);dayMode();return}
+    }else if(s.k==='oracle'){
+      await oracleStep(s,my);
+    }else{
+      if(s.act){$('rem').textContent='🤫';$('rname').textContent='En silencio';$('subs').textContent='El rol hace su acción.'}
+      else if(steps[i-1]&&steps[i-1].quiet){$('rem').textContent='🌙';$('rname').textContent='';$('subs').textContent='';setTeam(null)}
+      await waitStep(s.s);
+    }
+    if(N.run!==my)return;
+    if(N.jump!=null){const g=N.jump;N.jump=null;N.skip=false;i=Math.max(0,steps.findIndex(x=>x.g===g));continue}
+    if(N.skip){N.skip=false}
+    i++;
+  }
+}
+async function sleepP(my,ms){while(ms>0&&N.run===my){await sleep(100);if(!N.paused)ms-=100}}
+$('bPause').onclick=()=>{
+  N.paused=!N.paused;$('bPause').textContent=N.paused?'▶ Continuar':'⏸ Pausa';
+  try{N.paused?speechSynthesis.pause():speechSynthesis.resume()}catch(e){}
+  Aud.ctx&&(N.paused?Aud.ctx.suspend():Aud.ctx.resume());
+};
+$('bSkip').onclick=()=>{N.skip=true;if(N.paused)$('bPause').click()};
+$('bRep').onclick=()=>{const s=N.steps[N.idx];if(!s)return;N.jump=s.g;if(N.paused)$('bPause').click()};
+$('bStop').onclick=()=>{N.run++;try{speechSynthesis.cancel()}catch(e){}Aud.stop();releaseWL();$('oracle').hidden=true;document.body.className='';setTeam(null);if(Aud.ctx)Aud.ctx.resume()};
+$('mvol2').oninput=e=>{S.mvol=+e.target.value;$('mvol').value=S.mvol;Aud.setVol(S.mvol);save()};
+
+/* ======================= DÍA ======================= */
+let T={left:0,iv:null,paused:false};
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function dayMode(){
+  Aud.stop();releaseWL();setTeam(null);
+  document.body.className='mode-day';T.left=S.disc*60;T.paused=false;$('tPause').textContent='⏸ Pausar';$('timer').textContent=fmt(T.left);
+  $('dsub').textContent=alienOn()?'Abran los ojos. Debatan: ¿quién es el lobo o el Alien?':'Abran los ojos. Debatan: ¿quién es el lobo?';
+  clearInterval(T.iv);
+  T.iv=setInterval(()=>{if(T.paused)return;T.left--;$('timer').textContent=fmt(Math.max(0,T.left));if(T.left===30)speakStart('Quedan treinta segundos.');if(T.left<=0){clearInterval(T.iv);voteNow()}},1000);
+}
+async function voteNow(){
+  clearInterval(T.iv);Aud.tone([261.6,392],5,.4);$('timer').textContent='0:00';
+  $('dsub').textContent='¡Se acabó el tiempo! A la cuenta de tres, señalen al jugador que quieran eliminar.';
+  const st=speakStart('Se acabó el tiempo. A la cuenta de tres, señalen al jugador que quieran eliminar. Uno. Dos. Tres.');
+  while(!st.done&&st.t<12000){await sleep(100);st.t+=100}
+}
+$('tPlus').onclick=()=>{T.left+=60;$('timer').textContent=fmt(T.left)};
+$('tPause').onclick=()=>{T.paused=!T.paused;$('tPause').textContent=T.paused?'▶ Seguir':'⏸ Pausar'};
+$('tVote').onclick=voteNow;
+$('again').onclick=()=>{clearInterval(T.iv);try{speechSynthesis.cancel()}catch(e){}document.body.className=''};
+
+/* ======================= WAKE LOCK / NAV ======================= */
+let wl=null;
+async function getWL(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function releaseWL(){try{wl&&wl.release()}catch(e){}wl=null}
+$('go').onclick=()=>{const al=alienOn();$('numNote').hidden=!al;$('numMax').textContent=S.n;document.body.className='mode-ready'};
+$('back').onclick=()=>{document.body.className=''};
+$('start').onclick=()=>{Aud.init();getWL();try{speechSynthesis.cancel()}catch(e){}runNight()};
+
+/* ======================= AJUSTES ======================= */
+function bindSettings(){
+  $('mood').value=S.mood;$('mvol').value=S.mvol;$('mvol2').value=S.mvol;$('vvol').value=S.vvol;$('rate').value=S.rate;$('pace').value=S.pace;$('disc').value=S.disc;$('jit').value=S.jit;$('en').value=S.en;
+  $('mood').onchange=e=>{S.mood=e.target.value;if(Aud.cur)Aud.play(S.mood);save()};
+  $('mvol').oninput=e=>{S.mvol=+e.target.value;$('mvol2').value=S.mvol;Aud.setVol(S.mvol);save()};
+  $('vvol').oninput=e=>{S.vvol=+e.target.value;save()};
+  $('rate').oninput=e=>{S.rate=+e.target.value;save()};
+  $('pace').onchange=e=>{S.pace=+e.target.value;save()};
+  $('disc').onchange=e=>{S.disc=+e.target.value;save()};
+  $('en').onchange=e=>{S.en=+e.target.value;save()};
+  $('jit').onchange=e=>{S.jit=+e.target.value;save()};
+  $('voice').onchange=e=>{S.voice=e.target.value;save()};
+  $('tVoice').onclick=()=>{speakStart(S.en?'Vidente {{Seer}}, despierta. Puedes mirar la carta de otro jugador.':'Es de noche. Todo el mundo, cierren los ojos.')};
+  $('tMusic').onclick=()=>{if(Aud.cur){Aud.stop();$('tMusic').textContent='Probar la música'}else{Aud.init();Aud.play(S.mood);$('tMusic').textContent='Parar la música'}};
+}
+if(!S.cnt||!Object.keys(S.cnt).length){S.cnt=buildPreset(S.lvl||'med',S.n);S.lvl=S.lvl||'med'}
+S.custom=Array.isArray(S.custom)?S.custom:[];
+bindSettings();render();
+window.__S=S;window.__N=N;window.__build=buildScript;
+</script>
+</body>
+</html>
